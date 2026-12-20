@@ -1,0 +1,27 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Create an S3 bucket with a runtime parameter
+
+Parameters:
+  BucketName:
+    Type: String
+    Description: Enter a globally unique lowercase S3 bucket name
+    MinLength: 3
+    MaxLength: 63
+    AllowedPattern: '[a-z0-9][a-z0-9-]*[a-z0-9]'
+
+Resources:
+  MyBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref BucketName
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+Outputs:
+  CreatedBucketName:
+    Value: !Ref MyBucket
+  BucketArn:
+    Value: !GetAtt MyBucket.Arn

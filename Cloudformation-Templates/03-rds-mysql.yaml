@@ -1,0 +1,70 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Create a private single-AZ RDS MySQL database for a training lab
+
+Parameters:
+  DBInstanceName:
+    Type: String
+    Default: cloudformation-mysql
+  DatabaseName:
+    Type: String
+    Default: trainingdb
+  DBInstanceClass:
+    Type: String
+    Default: db.t3.micro
+    AllowedValues:
+      - db.t3.micro
+      - db.t3.small
+      - db.t4g.micro
+      - db.t4g.small
+  DBUsername:
+    Type: String
+    Default: dbadmin
+  DBPassword:
+    Type: String
+    NoEcho: true
+    MinLength: 8
+    MaxLength: 41
+    Description: Enter a strong password; avoid slash, double quote, at sign, and spaces
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Select two subnets in different Availability Zones of the same VPC
+  SecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: Select a security group in the same VPC as the subnets
+
+Resources:
+  MyDBSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Training database subnet group
+      SubnetIds: !Ref SubnetIds
+
+  MyDatabase:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      DBInstanceIdentifier: !Ref DBInstanceName
+      DBName: !Ref DatabaseName
+      DBInstanceClass: !Ref DBInstanceClass
+      Engine: mysql
+      AllocatedStorage: '20'
+      StorageType: gp3
+      StorageEncrypted: true
+      MasterUsername: !Ref DBUsername
+      MasterUserPassword: !Ref DBPassword
+      DBSubnetGroupName: !Ref MyDBSubnetGroup
+      VPCSecurityGroups:
+        - !Ref SecurityGroupId
+      PubliclyAccessible: false
+      MultiAZ: false
+      BackupRetentionPeriod: 0
+      DeletionProtection: false
+
+Outputs:
+  DatabaseIdentifier:
+    Value: !Ref MyDatabase
+  DatabaseEndpoint:
+    Value: !GetAtt MyDatabase.Endpoint.Address
+  DatabasePort:
+    Value: !GetAtt MyDatabase.Endpoint.Port
